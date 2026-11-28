@@ -4,11 +4,17 @@
 # and it fails unless every needed job succeeded.
 name: check
 
+# The judge is read from main, never from the change (verification article:
+# "Changes can't modify their own checks"). pull_request_target runs THIS
+# file from main, so a PR cannot edit the workflow that judges it. The job
+# checks out the PR's code, then puts main's copy of every judge file back
+# before running. No secrets are used and the token is read-only, so running
+# PR code here exposes nothing.
 on:
   push:
     branches:
       - main
-  pull_request:
+  pull_request_target:
     branches:
       - main
     types:
@@ -31,6 +37,21 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Put main's judge back
+        if: github.event_name == 'pull_request_target'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          judge="packages/referee .github package.json turbo.json bun.lock"
+          echo "Judge files this PR changed (all undone below):"
+          git diff --stat "$BASE" HEAD -- $judge
+          rm -rf $judge
+          git checkout "$BASE" -- $judge
+          git status --short
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.5
