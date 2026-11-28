@@ -1,0 +1,12 @@
+{
+  "name": "referee-lock-test",
+  "private": true,
+  "packageManager": "bun@1.4.5",
+  "workspaces": ["packages/*", "apps/*"],
+  "scripts": {
+    "check": "turbo run check"
+  },
+  "devDependencies": {
+    "turbo": "2.11.13"
+  }
+}

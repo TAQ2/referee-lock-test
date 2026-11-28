@@ -1,0 +1,8 @@
+# The referee and everything that decides whether it runs need the owner's
+# review (PyTorch / Ledger Live style: paths, then owners).
+/packages/referee/  @TAQ2
+/.github/           @TAQ2
+/package.json       @TAQ2
+/turbo.json         @TAQ2
+/bun.lock           @TAQ2
+/biome.json         @TAQ2

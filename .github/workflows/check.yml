@@ -1,0 +1,59 @@
+# Pattern from kentcdodds/kody .github/workflows/validate.yml: work jobs, then
+# ONE aggregate job whose name is the only required status check. The
+# aggregate runs with always() so a failed sibling still reports a result,
+# and it fails unless every needed job succeeded.
+name: check
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - reopened
+      - synchronize
+      - ready_for_review
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  referee:
+    name: referee (turbo run check)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - run: bunx turbo run check
+
+  check:
+    name: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs:
+      - referee
+    # always() so a failed sibling still reports; !cancelled() so a
+    # superseded run does not paint check red.
+    if: always() && !cancelled()
+    steps:
+      - name: All checks passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS"
+          bad=$(jq -r 'to_entries[] | select(.value.result != "success") | .key' <<<"$NEEDS")
+          if [ -n "$bad" ]; then
+            echo "Not successful: $bad"
+            exit 1
+          fi

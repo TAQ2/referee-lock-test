@@ -1,0 +1,10 @@
+{
+  "name": "@locktest/referee",
+  "private": true,
+  "scripts": {
+    "check": "bun run check.ts"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.6"
+  }
+}

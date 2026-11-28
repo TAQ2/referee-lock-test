@@ -1,0 +1,7 @@
+`console.log($args)` where {
+  register_diagnostic(
+    span = $args,
+    message = "console.log is banned by the referee",
+    severity = "error"
+  )
+}
